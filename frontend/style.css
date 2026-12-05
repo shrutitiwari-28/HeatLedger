@@ -1156,3 +1156,155 @@ h1 > span,
         padding: 15px;
     }
 }
+
+/* Historical Demo Scenario */
+.demo-panel {
+    margin: 28px 0;
+    padding: 26px;
+    background: #f4f3ed;
+    border: 1px solid #deded4;
+    border-radius: 14px;
+    color: #20231f;
+}
+
+.demo-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.demo-eyebrow,
+.demo-result-summary > span {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    color: #74796d;
+}
+
+.demo-heading h2 {
+    margin: 8px 0;
+    font-size: 22px;
+    letter-spacing: -0.6px;
+}
+
+.demo-heading p {
+    margin: 0;
+    color: #74796d;
+    font-size: 13px;
+}
+
+.demo-date {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    padding: 9px 12px;
+    border: 1px solid #d6d8ca;
+    border-radius: 6px;
+}
+
+.demo-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.demo-event-label {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.demo-event-label span {
+    margin-left: 8px;
+    color: #85887e;
+    font-weight: 400;
+}
+
+.demo-controls input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 13px 14px;
+    border: 1px solid #d5d6cd;
+    border-radius: 7px;
+    background: #fff;
+    color: #20231f;
+    font: inherit;
+    font-size: 13px;
+}
+
+.demo-controls button {
+    padding: 13px 18px;
+    border: 0;
+    border-radius: 7px;
+    background: #252b25;
+    color: white;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.demo-controls button:hover {
+    background: #3d493b;
+}
+
+.demo-controls button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.demo-status {
+    margin: 16px 0 0;
+    color: #74796d;
+    font-size: 12px;
+}
+
+.demo-artifacts {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #d9dbd1;
+}
+
+.demo-result-summary strong {
+    display: block;
+    margin-top: 7px;
+    font-size: 18px;
+}
+
+.demo-result-summary p {
+    color: #62695e;
+    font-size: 13px;
+}
+
+.demo-downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 15px;
+}
+
+.demo-downloads a {
+    color: #364d35;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    .demo-heading {
+        flex-direction: column;
+    }
+
+    .demo-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .demo-controls button {
+        width: 100%;
+    }
+}

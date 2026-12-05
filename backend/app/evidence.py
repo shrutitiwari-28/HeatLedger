@@ -1,11 +1,12 @@
 
+
 import json
 import uuid
 import hashlib
-
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -16,42 +17,59 @@ from reportlab.platypus import (
     Paragraph,
     Spacer,
     Table,
-    TableStyle,
-    PageBreak
+    TableStyle
 )
-
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 EVIDENCE_DIR = BASE_DIR / "evidence"
-
 EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def generate_evidence(shift_log, city="Pune, Maharashtra, India"):
-
+def generate_evidence(
+    shift_log,
+    city="Pune, Maharashtra, India",
+    scenario="Live",
+    replay_date=None,
+    worker_event=""
+):
     record_id = f"HL-{uuid.uuid4().hex[:12].upper()}"
 
     timestamp = datetime.now(
         ZoneInfo("Asia/Kolkata")
     ).isoformat(timespec="seconds")
 
+    is_demo = scenario.lower() == "demo"
+
+    data_source = (
+        "Open-Meteo Historical Archive (estimated environmental data)"
+        if is_demo
+        else "Open-Meteo Forecast API (estimated environmental data)"
+    )
+
     evidence_data = {
         "record_id": record_id,
         "created_at": timestamp,
         "city": city,
-        "data_source": "Open-Meteo Forecast API",
+        "scenario": "Demo scenario" if is_demo else "Live scenario",
+        "replay_date": replay_date if is_demo else None,
+        "data_source": data_source,
+        "shift_time_source": "Self-reported",
+        "worker_event": {
+            "description": worker_event.strip(),
+            "source": "Worker-reported",
+            "independently_verified": False
+        },
         "indicator": "Estimated heat-risk indicator (not WBGT)",
-        "method": "Stull wet-bulb approximation",
+        "method": "Stull (2011) wet-bulb approximation",
         "risk_band_assumptions": {
             "GREEN": "Estimated wet-bulb below 24°C",
             "AMBER": "Estimated wet-bulb 24°C to below 27°C",
             "RED": "Estimated wet-bulb 27°C or above",
-            "note": "Prototype screening bands, not official WBGT thresholds."
+            "note": "Prototype bands, not regulatory thresholds."
         },
         "shift_log": shift_log
     }
 
-    # Create canonical JSON for integrity verification.
     canonical_data = json.dumps(
         evidence_data,
         sort_keys=True,
@@ -59,15 +77,14 @@ def generate_evidence(shift_log, city="Pune, Maharashtra, India"):
         ensure_ascii=False
     ).encode("utf-8")
 
-    # Calculate SHA-256 hash.
     sha256_hash = hashlib.sha256(canonical_data).hexdigest()
 
-    # Save original evidence data.
     json_path = EVIDENCE_DIR / f"{record_id}.json"
-    json_path.write_bytes(canonical_data)
-
-    # Generate PDF.
+    hash_path = EVIDENCE_DIR / f"{record_id}.sha256"
     pdf_path = EVIDENCE_DIR / f"{record_id}.pdf"
+
+    json_path.write_bytes(canonical_data)
+    hash_path.write_text(sha256_hash, encoding="utf-8")
 
     document = SimpleDocTemplate(
         str(pdf_path),
@@ -86,27 +103,26 @@ def generate_evidence(shift_log, city="Pune, Maharashtra, India"):
         "Workplace Heat Exposure Evidence Record",
         styles["Heading2"]
     ))
-
     story.append(Spacer(1, 12))
 
     details = [
         ["Record ID", record_id],
         ["Created at", timestamp],
         ["City", city],
-        ["Data source", "Open-Meteo Forecast API"],
-        ["Indicator", "Estimated heat risk (NOT WBGT)"],
-        ["Method", "Stull wet-bulb approximation"]
+        ["Scenario", "Demo scenario" if is_demo else "Live scenario"],
+        ["Replay date", replay_date or "Not applicable"],
+        ["Environmental source", data_source],
+        ["Indicator", "Estimated heat-risk indicator (not WBGT)"],
+        ["Method", "Stull (2011) wet-bulb approximation"]
     ]
 
     details_table = Table(details, colWidths=[45 * mm, 115 * mm])
-
     details_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (0, -1), colors.lightgrey),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
         ("PADDING", (0, 0), (-1, -1), 7),
         ("VALIGN", (0, 0), (-1, -1), "TOP")
     ]))
-
     story.append(details_table)
     story.append(Spacer(1, 15))
 
@@ -127,7 +143,6 @@ def generate_evidence(shift_log, city="Pune, Maharashtra, India"):
         ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
         ("PADDING", (0, 0), (-1, -1), 7)
     ]))
-
     story.append(summary_table)
     story.append(Spacer(1, 15))
 
@@ -151,38 +166,52 @@ def generate_evidence(shift_log, city="Pune, Maharashtra, India"):
         repeatRows=1,
         colWidths=[37 * mm, 25 * mm, 27 * mm, 35 * mm, 28 * mm]
     )
-
     hourly_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.lightgrey),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
         ("PADDING", (0, 0), (-1, -1), 5),
         ("FONTSIZE", (0, 0), (-1, -1), 8)
     ]))
-
     story.append(hourly_table)
     story.append(Spacer(1, 15))
 
-    story.append(Paragraph("Integrity Verification", styles["Heading2"]))
+    story.append(Paragraph("Worker-Reported Event", styles["Heading2"]))
+    event_text = worker_event.strip() or "No event reported."
+    story.append(Paragraph(escape(event_text), styles["BodyText"]))
+    story.append(Spacer(1, 15))
 
+    story.append(Paragraph("Data Provenance", styles["Heading2"]))
+    story.append(Paragraph(
+        "Environmental data: Open-Meteo, estimated. "
+        "Shift times: self-reported. "
+        "Method: Stull (2011) wet-bulb, prototype bands, "
+        "not regulatory thresholds.",
+        styles["BodyText"]
+    ))
+    story.append(Spacer(1, 10))
+
+    story.append(Paragraph("Integrity Verification", styles["Heading2"]))
     story.append(Paragraph(
         f"SHA-256: {sha256_hash}",
         styles["Code"]
     ))
-
     story.append(Spacer(1, 10))
 
     story.append(Paragraph(
-        "This hash verifies the integrity of the associated canonical "
-        "JSON evidence record. It does not independently prove that "
-        "the recorded events occurred or that a worker was present.",
+        "The hash checks whether this JSON record matches its stored "
+        "reference hash. It does not independently prove that recorded "
+        "events occurred or that a worker was present. The reference hash "
+        "is stored separately from the public evidence file on the same "
+        "server. This does not protect against an administrator who can "
+        "modify both files. Independent storage or digital signing is a "
+        "future improvement.",
         styles["BodyText"]
     ))
 
     story.append(Spacer(1, 10))
-
     story.append(Paragraph(
-        "Heat-risk values are estimates based on forecast weather data. "
-        "They are not measured WBGT values or medical safety certifications.",
+        "Wet-bulb values are estimates, not measured WBGT values, "
+        "medical safety certifications, or regulatory determinations.",
         styles["BodyText"]
     ))
 

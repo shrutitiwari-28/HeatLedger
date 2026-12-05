@@ -6,3 +6,10 @@ venv/
 .env.*
 !.env.example
 .DS_Store
+
+# Generated evidence records
+evidence/*
+!evidence/.gitkeep
+
+# Private integrity reference hashes
+backend/private_hashes/
