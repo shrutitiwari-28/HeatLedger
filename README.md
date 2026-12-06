@@ -263,6 +263,9 @@ HeatLedger is an early-stage prototype. Its current capabilities are intended to
 - Weather API observations do not necessarily represent the exact conditions at a worker's location.
 - The prototype does not directly measure WBGT.
 - Local filesystem storage on the current deployment is not guaranteed to persist across service restarts or redeployments.
+- SHA-256 verification detects changes to the evidence JSON against its stored reference hash; it does not independently prove that the recorded event occurred.
+- The reference hash is stored alongside the evidence file, so the current implementation does not provide independent protection against coordinated modification of both files.
+- Worker-reported events are self-reported and are not independently verified.
 
 ### Future Scope
 
