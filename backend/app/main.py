@@ -1,6 +1,6 @@
-
-
 from pathlib import Path
+import os
+import hmac
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
@@ -122,6 +122,40 @@ def verify_record(record_id: str):
 
     return result
 
+
+@app.post("/__test/tamper/{record_id}")
+def deployed_tamper_test(record_id: str, request: Request):
+    expected_token = os.getenv("TAMPER_TEST_TOKEN")
+    supplied_token = request.headers.get("x-test-token", "")
+
+    if not expected_token or not hmac.compare_digest(
+        expected_token, supplied_token
+    ):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    if Path(record_id).name != record_id:
+        raise HTTPException(status_code=400, detail="Invalid record ID")
+
+    json_path = EVIDENCE_DIR / f"{record_id}.json"
+
+    if not json_path.is_file():
+        raise HTTPException(status_code=404, detail="Record not found")
+
+    original_data = json_path.read_bytes()
+
+    try:
+        json_path.write_bytes(original_data + b"\n")
+        tampered_result = verify_evidence(record_id)
+    finally:
+        json_path.write_bytes(original_data)
+
+    restored_result = verify_evidence(record_id)
+
+    return {
+        "tampered_status": tampered_result["status"],
+        "restored_status": restored_result["status"],
+        "original_record_restored": restored_result["verified"]
+    }
 
 @app.get("/evidence/{filename}")
 def get_evidence_file(filename: str):
