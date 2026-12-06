@@ -11,6 +11,10 @@ const riskColors = {
     RED: "red"
 };
 
+function absoluteUrl(path) {
+    return new URL(path, API_BASE).href;
+}
+
 function formatHour(timestamp) {
     return timestamp.split("T")[1].slice(0, 5);
 }
@@ -68,7 +72,9 @@ function renderShift(evidence) {
 
 async function loadEvidence() {
     try {
-        const response = await fetch(`../evidence/${RECORD_ID}.json`);
+        const response = await fetch(
+            absoluteUrl(`/evidence/${RECORD_ID}.json`)
+        );
 
         if (!response.ok) {
             throw new Error("Evidence JSON could not be loaded.");
@@ -85,7 +91,7 @@ async function loadEvidence() {
         console.error("Dashboard data error:", error);
 
         $("timelineChart").innerHTML =
-            '<div class="chart-empty">Could not load evidence data. Open the dashboard using the local web server.</div>';
+            '<div class="chart-empty">Could not load evidence data. Open the dashboard using the deployed website or local web server.</div>';
     }
 }
 
@@ -100,7 +106,7 @@ async function verifyRecord(recordId) {
 
     try {
         const response = await fetch(
-            `${API_BASE}/verify/${encodeURIComponent(recordId)}`
+            absoluteUrl(`/verify/${encodeURIComponent(recordId)}`)
         );
 
         const result = await response.json();
@@ -116,7 +122,7 @@ async function verifyRecord(recordId) {
         } else {
             resultBox.className = "verify-result error";
             resultBox.textContent =
-                result.message || "Verification could not be completed.";
+                result.message || result.detail || "Verification could not be completed.";
         }
 
     } catch (error) {
@@ -124,7 +130,7 @@ async function verifyRecord(recordId) {
 
         resultBox.className = "verify-result error";
         resultBox.textContent =
-            "Unable to reach ProofCheck API. Make sure the backend is running.";
+            "Unable to reach the verification API. Please try again.";
     } finally {
         button.disabled = false;
         button.innerHTML = 'Verify record <span>→</span>';
@@ -154,6 +160,7 @@ loadEvidence();
 
     const panel = document.createElement("section");
     panel.className = "demo-panel";
+
     panel.innerHTML = `
         <div class="demo-heading">
             <div>
@@ -169,12 +176,14 @@ loadEvidence();
                 Worker-reported event
                 <span>Optional · self-reported</span>
             </label>
+
             <input
                 id="workerEvent"
                 type="text"
                 maxlength="500"
                 placeholder="e.g. Rest break taken from 1:00 PM to 1:30 PM"
             >
+
             <button id="generateDemo" type="button">
                 Generate demo record <span>→</span>
             </button>
@@ -200,15 +209,20 @@ loadEvidence();
         artifacts.hidden = true;
 
         try {
-            const response = await fetch(`${API_BASE}/generate-demo`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    worker_event: document.getElementById("workerEvent").value.trim()
-                })
-            });
+            const response = await fetch(
+                absoluteUrl("/generate-demo"),
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        worker_event: document
+                            .getElementById("workerEvent")
+                            .value.trim()
+                    })
+                }
+            );
 
             const result = await response.json();
 
@@ -216,7 +230,9 @@ loadEvidence();
                 throw new Error(result.detail || "Demo generation failed.");
             }
 
-            const evidenceResponse = await fetch(result.json_url);
+            const evidenceResponse = await fetch(
+                absoluteUrl(result.json_url)
+            );
 
             if (!evidenceResponse.ok) {
                 throw new Error("Generated evidence could not be loaded.");
@@ -229,29 +245,62 @@ loadEvidence();
             document.getElementById("recordId").value = result.record_id;
             document.getElementById("recordCount").textContent = "02";
 
+            const pdfUrl = absoluteUrl(result.pdf_url);
+            const jsonUrl = absoluteUrl(result.json_url);
+            const qrUrl = absoluteUrl(result.qr_url);
+            const verificationUrl = absoluteUrl(result.verification_url);
+
             artifacts.hidden = false;
-            
-artifacts.innerHTML = `
-    <div class="demo-result-summary">
-        <span>LATEST GENERATED EVIDENCE RECORD</span>
-        <strong>${result.record_id}</strong>
-        <p>Historical replay · ${result.replay_date}</p>
-        <p>${result.shift_summary.risky_hours} risky hours ·
-        ${result.shift_summary.amber_hours} AMBER ·
-        ${result.shift_summary.green_hours} GREEN</p>
-    </div>
 
-    <div class="demo-hash">
-        <span>SHA-256 INTEGRITY HASH</span>
-        <code>${result.sha256}</code>
-    </div>
+            artifacts.innerHTML = `
+                <div class="demo-result-summary">
+                    <span>LATEST GENERATED EVIDENCE RECORD</span>
+                    <strong>${result.record_id}</strong>
+                    <p>Historical replay · ${result.replay_date}</p>
+                    <p>
+                        ${result.shift_summary.risky_hours} risky hours ·
+                        ${result.shift_summary.amber_hours} AMBER ·
+                        ${result.shift_summary.green_hours} GREEN
+                    </p>
+                </div>
 
-    <div class="demo-downloads">
-        <a href="${result.pdf_url}" target="_blank" rel="noopener">Open evidence PDF ↗</a>
-        <a href="${result.json_url}" target="_blank" rel="noopener">View JSON ↗</a>
-        <a href="${result.qr_url}" target="_blank" rel="noopener">Open QR code ↗</a>
-    </div>
-`;
+                <div class="demo-hash">
+                    <span>SHA-256 INTEGRITY HASH</span>
+                    <code>${result.sha256}</code>
+                </div>
+
+                <div class="demo-qr">
+                    <span>SCAN TO VERIFY EVIDENCE</span>
+                    <img
+                        src="${qrUrl}"
+                        alt="HeatLedger evidence verification QR code"
+                        width="220"
+                        height="220"
+                    >
+                    <p>Scan this QR code to verify the evidence record.</p>
+                    <a
+                        href="${verificationUrl}"
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        Open verification page ↗
+                    </a>
+                </div>
+
+                <div class="demo-downloads">
+                    <a href="${pdfUrl}" target="_blank" rel="noopener">
+                        Open evidence PDF ↗
+                    </a>
+
+                    <a href="${jsonUrl}" target="_blank" rel="noopener">
+                        View JSON ↗
+                    </a>
+
+                    <a href="${qrUrl}" target="_blank" rel="noopener">
+                        Open QR image ↗
+                    </a>
+                </div>
+            `;
 
             status.textContent =
                 "Historical replay generated successfully · 23 May 2026";
@@ -265,28 +314,3 @@ artifacts.innerHTML = `
         }
     });
 })();
-
-
-.demo-hash {
-    margin-top: 18px;
-    padding: 14px;
-    background: #e9e9e0;
-    border-radius: 7px;
-}
-
-.demo-hash span {
-    display: block;
-    margin-bottom: 8px;
-    color: #74796d;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
-
-.demo-hash code {
-    display: block;
-    overflow-wrap: anywhere;
-    color: #30382d;
-    font-size: 11px;
-    line-height: 1.7;
-}
