@@ -76,9 +76,7 @@ def generate_demo(
 
         base_url = str(request.base_url).rstrip("/")
 
-        verification_url = (
-            f"{base_url}/verify/{evidence['record_id']}"
-        )
+        verification_url = f"{base_url}/verify.html?id={evidence['record_id']}"
 
         qr_path = generate_qr(
             evidence["record_id"],

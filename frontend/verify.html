@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HeatLedger | Evidence Verification</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: #111315;
+            color: #f5f5f5;
+            font-family: Arial, sans-serif;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 520px;
+            padding: 32px;
+            border: 1px solid #343434;
+            border-radius: 18px;
+            background: #1b1e20;
+        }
+
+        .brand {
+            color: #f59e0b;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        h1 {
+            margin-top: 28px;
+            font-size: 27px;
+        }
+
+        #status {
+            margin: 24px 0;
+            padding: 16px;
+            border-radius: 10px;
+            background: #292d2f;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .valid {
+            color: #4ade80;
+        }
+
+        .invalid {
+            color: #f87171;
+        }
+
+        .detail {
+            margin-top: 18px;
+            color: #aaa;
+            font-size: 13px;
+        }
+
+        .value {
+            margin-top: 6px;
+            color: #eee;
+            overflow-wrap: anywhere;
+            font-size: 14px;
+        }
+
+        #message {
+            color: #ccc;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="card">
+        <div class="brand">HEATLEDGER</div>
+
+        <h1>Evidence Verification</h1>
+
+        <div id="status">Verifying evidence...</div>
+
+        <p id="message">Please wait while we check the evidence record.</p>
+
+        <div class="detail">RECORD ID</div>
+        <div class="value" id="record">Loading...</div>
+
+        <div class="detail">SHA-256 INTEGRITY HASH</div>
+        <div class="value" id="hash">Loading...</div>
+
+        <div class="detail">VERIFICATION</div>
+        <div class="value">This check confirms whether the stored evidence file has remained unchanged.</div>
+    </main>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const recordId = params.get("id");
+
+        const statusBox = document.getElementById("status");
+        const messageBox = document.getElementById("message");
+
+        document.getElementById("record").textContent = recordId || "Missing record ID";
+
+        async function verifyRecord() {
+            if (!recordId) {
+                statusBox.textContent = "INVALID LINK";
+                statusBox.className = "invalid";
+                messageBox.textContent = "No evidence record ID was provided.";
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    `/verify/${encodeURIComponent(recordId)}`
+                );
+
+                const result = await response.json();
+
+                document.getElementById("hash").textContent =
+                    result.calculated_hash || "Unavailable";
+
+                if (response.ok && result.verified === true) {
+                    statusBox.textContent = "✓ VALID";
+                    statusBox.className = "valid";
+                } else {
+                    statusBox.textContent = "✕ NOT VERIFIED";
+                    statusBox.className = "invalid";
+                }
+
+                messageBox.textContent =
+                    result.message || result.detail || "Verification completed.";
+
+            } catch (error) {
+                statusBox.textContent = "VERIFICATION FAILED";
+                statusBox.className = "invalid";
+                messageBox.textContent =
+                    "Could not connect to the verification service. Please try again.";
+            }
+        }
+
+        verifyRecord();
+    </script>
+</body>
+</html>
