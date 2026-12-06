@@ -58,25 +58,21 @@ The goal is not simply to display temperature data, but to create a traceable do
 The HeatLedger dashboard provides an overview of estimated heat exposure, hourly risk classifications, and shift summaries.
 
 <img width="1124" height="632" alt="image" src="https://github.com/user-attachments/assets/afa2584b-665d-445b-84ce-80d420ec78b6" />
-![HeatLedger Dashboard](screenshots/dashboard.png)
 
 ### ProofCheck — Evidence Verification
 Evidence records can be checked using SHA-256 integrity verification.
 
 <img width="899" height="182" alt="image" src="https://github.com/user-attachments/assets/006159a6-ad87-44f4-aaba-88afac19cc06" />
-![ProofCheck Verification](screenshots/verification.png)
 
 ### Generated Evidence Report
 Each generated record includes structured evidence and supporting documentation.
 
 <img width="865" height="212" alt="image" src="https://github.com/user-attachments/assets/6be2aac5-98ca-4cf2-9698-9423ed25ac39" />
-![Evidence PDF](screenshots/evidence-report.png)
 
 ### QR-Based Verification
 Scan the generated QR code to access the corresponding evidence verification page.
 
 <img width="338" height="333" alt="image" src="https://github.com/user-attachments/assets/9eda2c01-edbc-48fa-80df-679ea56a6e47" />
-![QR Verification](screenshots/qr-verification.png)
 
 ---
 ## 4. How It Works
